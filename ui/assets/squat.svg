@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect x="4" y="4" width="112" height="112" rx="18" fill="#FFF9EB" stroke="#191919" stroke-width="5"/>
+  <!-- Midfoot plumb line -->
+  <line x1="60" y1="22" x2="60" y2="100" stroke="#74A6FF" stroke-width="3" stroke-dasharray="5 5"/>
+  <!-- Barbell & plate (side view) -->
+  <circle cx="56" cy="36" r="14" fill="#FF6C02" stroke="#191919" stroke-width="4.5"/>
+  <circle cx="56" cy="36" r="4" fill="#FFF9EB" stroke="#191919" stroke-width="3"/>
+  <!-- Side-view squatting stick figure -->
+  <circle cx="67" cy="24" r="7" fill="#191919"/>
+  <polyline points="56,38 40,68 74,72 64,98" fill="none" stroke="#191919" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="58" y1="98" x2="78" y2="98" stroke="#191919" stroke-width="6.5" stroke-linecap="round"/>
+</svg>

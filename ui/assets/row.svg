@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect x="4" y="4" width="112" height="112" rx="18" fill="#FFF9EB" stroke="#191919" stroke-width="5"/>
+  <!-- Bent-over lifter -->
+  <circle cx="84" cy="40" r="7" fill="#191919"/>
+  <polyline points="76,46 38,54 50,74 44,98" fill="none" stroke="#191919" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Rowing arm pulling bar to torso -->
+  <polyline points="72,48 54,42 64,66" fill="none" stroke="#191919" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="64" y1="90" x2="64" y2="70" stroke="#74A6FF" stroke-width="4" stroke-dasharray="4 4"/>
+  <circle cx="64" cy="68" r="14" fill="#FF6C02" stroke="#191919" stroke-width="4.5"/>
+  <circle cx="64" cy="68" r="4" fill="#FFF9EB" stroke="#191919" stroke-width="3"/>
+</svg>

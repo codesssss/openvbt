@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect x="4" y="4" width="112" height="112" rx="18" fill="#FFF9EB" stroke="#191919" stroke-width="5"/>
+  <!-- Floor -->
+  <line x1="18" y1="98" x2="102" y2="98" stroke="#191919" stroke-width="4" stroke-linecap="round"/>
+  <!-- Upward pull arrow -->
+  <line x1="68" y1="62" x2="68" y2="24" stroke="#74A6FF" stroke-width="4" stroke-linecap="round"/>
+  <polyline points="60,33 68,23 76,33" fill="none" stroke="#74A6FF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Side-view hinge figure -->
+  <circle cx="80" cy="38" r="7" fill="#191919"/>
+  <polyline points="72,46 38,60 56,76 52,96" fill="none" stroke="#191919" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="68" y1="48" x2="68" y2="82" stroke="#191919" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Barbell plate on floor -->
+  <circle cx="68" cy="82" r="15" fill="#FF6C02" stroke="#191919" stroke-width="4.5"/>
+  <circle cx="68" cy="82" r="4" fill="#FFF9EB" stroke="#191919" stroke-width="3"/>
+</svg>

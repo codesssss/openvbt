@@ -1,0 +1,2 @@
+# Optional desktop pose runtime. Android uses the native Tasks Vision dependency.
+mediapipe==0.10.32

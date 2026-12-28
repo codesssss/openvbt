@@ -1,0 +1,22 @@
+# Local data, models, and virtual environments
+/data/
+/model/*.onnx
+/model/*.ort
+/model/*.task
+.venv/
+venv/
+
+# Python / pytest / build caches
+__pycache__/
+.pytest_cache/
+.benchmarks/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+
+# OS / IDE artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

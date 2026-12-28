@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect x="4" y="4" width="112" height="112" rx="18" fill="#FFF9EB" stroke="#191919" stroke-width="5"/>
+  <!-- Bench pad & legs -->
+  <line x1="22" y1="74" x2="88" y2="74" stroke="#191919" stroke-width="7" stroke-linecap="round"/>
+  <line x1="34" y1="76" x2="34" y2="98" stroke="#191919" stroke-width="5.5" stroke-linecap="round"/>
+  <line x1="78" y1="76" x2="78" y2="98" stroke="#191919" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Supine lifter -->
+  <circle cx="30" cy="60" r="7" fill="#191919"/>
+  <polyline points="42,64 82,64 94,76 92,96" fill="none" stroke="#191919" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Stacked vertical forearm pressing bar -->
+  <polyline points="46,64 56,74 56,36" fill="none" stroke="#191919" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="56" cy="34" r="14" fill="#74A6FF" stroke="#191919" stroke-width="4.5"/>
+  <circle cx="56" cy="34" r="4" fill="#FFF9EB" stroke="#191919" stroke-width="3"/>
+</svg>

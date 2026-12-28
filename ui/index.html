@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="OpenVBT">
+<meta name="theme-color" content="#74A6FF"><meta name="description" content="从训练视频记录每一次发力，分析杠铃速度、行程和训练表现。">
+<title>OpenVBT · 训练分析</title>
+<link rel="icon" type="image/svg+xml" href="/assets/icon.svg"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/review.css"><link rel="stylesheet" href="/training.css"><link rel="stylesheet" href="/pose.css"><link rel="stylesheet" href="/movement-review.css"><link rel="stylesheet" href="/interaction.css"><link rel="stylesheet" href="/controls.css">
+<script src="/i18n.js" defer></script><script src="/controls.js" defer></script><script src="/plate-confirm.js" defer></script><script src="/set-insights.js" defer></script><script src="/training-club.js" defer></script><script src="/pose.js" defer></script><script src="/movement-review.js" defer></script><script src="/app.js" defer></script>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M4 8a9 9 0 1 1-1 7M4 3v5h5M12 7v5l3 2"/></symbol>
+<symbol id="i-compare" viewBox="0 0 24 24"><path d="M4 19V9h5v10zm11 0V4h5v15M3 22h18"/></symbol>
+<symbol id="i-report" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 15l3-3 2 2 3-4M8 8h8"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6M9 15v6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 13 8-13 8z"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4"/></symbol>
+</defs></svg>
+<aside class="sidebar">
+<a class="logo" href="#home" aria-label="OpenVBT 首页">OPENVBT<span>VELOCITY BASED TRAINING</span></a>
+<div class="nav-label">TRAINING CLUB</div>
+<nav aria-label="主导航">
+<a href="#home" data-nav="home"><svg><use href="#i-home"/></svg><span>训练首页</span></a>
+<a href="#history" data-nav="history"><svg><use href="#i-history"/></svg><span>训练记录</span></a>
+<a href="#compare" data-nav="compare"><svg><use href="#i-compare"/></svg><span>动作对比</span></a>
+<a href="#report" data-nav="report"><svg><use href="#i-report"/></svg><span>训练战报</span></a>
+<a href="#settings" data-nav="settings"><svg><use href="#i-settings"/></svg><span>偏好设置</span></a>
+</nav>
+<div class="sidebar-bottom"><div class="local-mark"><i></i> LOCAL FIRST</div><p>你的训练，留在本机。</p><span>OPENVBT / AGPL-3.0</span></div>
+</aside>
+<div class="workspace">
+<header class="topbar"><span id="breadcrumb">训练首页</span><div class="topbar-right"><span class="health" id="health"><i></i><span>连接分析服务…</span></span><button class="button small dark" data-action="import"><svg><use href="#i-plus"/></svg><span>新建分析</span></button></div></header>
+<main id="main" tabindex="-1"><div class="loading-empty">正在读取训练记录…</div></main>
+<footer class="page-footer"><span>MOVE WITH INTENT.</span><span>OpenVBT · 用数据看见进步</span></footer>
+</div>
+<dialog id="import-dialog" class="import-dialog" aria-labelledby="import-heading">
+<div class="dialog-head"><h2 id="import-heading">导入训练视频</h2><button class="icon-button" data-action="close-import" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+<form id="import-form"><label id="drop-zone" class="drop-zone" for="video-file" role="button" tabindex="0"><svg><use href="#i-upload"/></svg><strong id="file-title">拖入视频，或点击选择</strong><span id="file-meta">MP4 / MOV / WEBM · 最大 512 MB</span></label>
+<input id="video-file" type="file" accept="video/*,.mkv" hidden>
+<div class="capture-entry"><button class="button text" type="button" data-action="camera">使用相机录制</button><a href="#" data-action="guidance">拍摄摆位指南</a></div>
+<div class="form-grid import-basics"><label>训练动作<select id="exercise"><option value="squat">深蹲</option><option value="deadlift">硬拉</option><option value="bench">卧推</option><option value="row">划船</option><option value="other">其他动作</option></select></label><label>重量 <span><span data-weight-unit>kg</span> · 选填</span><input id="weight" type="number" min="0" max="1500" step=".5" placeholder="例如 80"></label></div><details class="advanced" id="import-optional"><summary>名称、标签与动作细节</summary><label class="full">记录名称<input id="record-title" maxlength="100" placeholder="例如 深蹲 · 工作组"></label><div class="tag-editor"><span>训练标签</span><div id="import-tags" class="tag-options"></div><button type="button" class="danger-link" data-new-catalog="tag">新建标签</button></div></details><details class="advanced"><summary>高级分析设置</summary><label class="seed-mode-label">找片方式<select id="seed-mode"><option value="auto">自动推荐目标，再由我确认</option><option value="reference">从首帧选片并跟踪</option></select></label>
+<div class="form-grid"><label>杠铃片实际直径 <span>cm</span><input id="diameter" type="number" min="5" max="200" step=".1" value="45" required></label><label>动作顺序<select id="order"><option value="auto">自动判断</option><option value="eccentric_first">先下放（深蹲 / 卧推）</option><option value="concentric_first">先举起（硬拉 / 划船）</option></select></label></div><label class="check-row"><input id="save-video" type="checkbox" checked> 保留视频，方便回看与播放联动</label></details>
+<p id="import-error" class="error-box" hidden role="alert"></p>
+<div id="upload-progress" class="upload-progress" hidden><progress max="100" value="0"></progress><span>正在上传…</span></div>
+<button class="button orange wide" id="analyze-button" type="submit" disabled><span>下一步：确认杠铃片</span><svg><use href="#i-arrow"/></svg></button>
+</form></dialog>
+<dialog id="edit-dialog" class="edit-dialog"><div class="dialog-head"><h2>编辑训练记录</h2><button class="icon-button" data-action="close-edit" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div><form id="edit-form"><label>记录名称<input id="edit-title" maxlength="100" required></label><div class="form-grid"><label>训练动作<select id="edit-exercise"><option value="squat">深蹲</option><option value="deadlift">硬拉</option><option value="bench">卧推</option><option value="row">划船</option><option value="other">其他动作</option></select></label><label>重量 <span><span data-weight-unit>kg</span> · 选填</span><input id="edit-weight" type="number" min="0" max="1500" step=".5"></label><label>主观用力程度 <span>RPE · 选填</span><input id="edit-rpe" type="number" min="0" max="10" step=".5"></label></div><div class="tag-editor"><span>训练标签</span><div id="edit-tags" class="tag-options"></div><button type="button" class="danger-link" data-new-catalog="tag">新建标签</button></div><label>训练笔记<textarea id="edit-notes" rows="3" maxlength="2000" placeholder="记下今天的状态、动作感受…"></textarea></label><p id="edit-error" class="error-box" hidden role="alert"></p><button class="button orange wide" type="submit">保存修改</button></form></dialog>
+<dialog id="quick-weight-dialog" class="edit-dialog quick-weight-dialog" aria-labelledby="qw-heading">
+ <div class="dialog-head"><h2 id="qw-heading">填写本组重量</h2><button type="button" class="icon-button" data-close-dialog="quick-weight-dialog" aria-label="关闭">×</button></div>
+ <form id="quick-weight-form">
+  <div class="qw-presets" id="qw-presets" role="group" aria-label="常用重量"></div>
+  <label><span id="qw-label">本组重量</span> <span data-weight-unit>kg</span><input id="qw-input" type="number" min="0" max="1500" step="any" inputmode="decimal" placeholder="例如 100"></label>
+  <p id="qw-hint" class="chart-caption">填写后自动解锁杠铃功率、战报 1RM 估算与跨组同重量匹配。</p>
+  <p id="qw-error" class="error-box" hidden role="alert"></p>
+  <div class="action-row"><button type="button" class="button small" id="qw-clear" hidden>清除重量</button><button type="submit" class="button orange wide" id="qw-submit">保存重量</button></div>
+ </form>
+</dialog>
+<dialog id="delete-dialog" class="edit-dialog" aria-labelledby="delete-heading"><span class="eyebrow">MANAGE YOUR DATA</span><h2 id="delete-heading">删除训练数据？</h2><p id="delete-context"></p><div class="delete-options"><label><input type="radio" name="delete-mode" value="record" checked><div>删除整条记录<span>删除本机的指标、轨迹、原视频与已生成的导出视频。</span></div></label><label id="delete-video-choice"><input type="radio" name="delete-mode" value="video"><div>只删视频，保留分析<span>移除本机原视频、预览图和导出视频，保留指标、轨迹和笔记。</span></div></label></div><p class="chart-caption">无法撤销。已另存或分享出去的副本不会被删除。</p><p id="delete-error" class="delete-error" hidden role="alert"></p><div class="action-row"><button class="button" data-action="cancel-delete">保留记录</button><button class="button danger" data-action="confirm-delete">确认删除</button></div></dialog>
+<dialog id="catalog-dialog" class="edit-dialog"><div class="dialog-head"><h2 id="catalog-heading">管理项目</h2><button type="button" class="icon-button" data-close-dialog="catalog-dialog" aria-label="关闭">×</button></div><form id="catalog-form"><label>名称<input id="catalog-name" maxlength="40" required></label><label id="catalog-icon-label">动作图标<select id="catalog-icon"><option value="squat">深蹲</option><option value="deadlift">硬拉</option><option value="bench">卧推</option><option value="row">划船</option><option value="other">杠铃片</option></select></label><p id="catalog-error" class="error-box" hidden></p><button type="submit" class="button orange wide">保存</button></form></dialog>
+<dialog id="camera-dialog" class="capture-dialog"><div class="dialog-head"><h2>录制一组训练</h2><button type="button" class="icon-button" data-action="close-camera" aria-label="关闭">×</button></div><p>相机固定在身体侧面，与杠铃运动平面平行。杠铃片全程入画，头顶和地面都留余量。</p><div class="capture-preview"><video id="capture-preview" autoplay muted playsinline></video><div class="capture-guide" aria-hidden="true"><i></i><span>杠铃片运动区域</span></div><b id="capture-timer">00:00</b></div><p id="capture-status" role="status">正在请求相机权限…</p><p class="chart-caption">建议一段视频记录一组。录制上限 3 分钟 / 512 MB。分析需要本机服务。</p><div class="action-row"><button type="button" class="button orange" id="record-start" disabled>开始录制</button><button type="button" class="button" id="record-stop" disabled>停止并分析</button></div></dialog>
+<dialog id="guidance-dialog" class="edit-dialog"><div class="dialog-head"><h2>好数据，从好机位开始</h2><button type="button" class="icon-button" data-close-dialog="guidance-dialog" aria-label="关闭">×</button></div><img src="/assets/camera-tripod.svg" width="110" alt="固定机位"><ol class="camera-tips"><li>固定相机，选择身体正侧面，避免手持与斜拍。</li><li>让整片杠铃片在动作最高、最低处都完整入画，周围留一点余量。</li><li>选择光线充足、杠铃片和背景有反差的位置，避免逆光和遮挡。</li><li>一段视频录一组；开练前站稳，结束后稍等再停录。</li><li>填写杠铃片实际直径；深蹲、硬拉、卧推、划船均支持杠铃×骨架联立分析。</li></ol><p class="chart-caption">这是摆位引导。录制后仍需检查自动生成的轨迹。</p></dialog>
+<div id="toast"><span class="qw-toast-mark" aria-hidden="true"></span><span class="qw-toast-text" role="status" aria-live="polite"></span><button type="button" class="qw-toast-close" aria-label="关闭提示">×</button></div>
+</body></html>

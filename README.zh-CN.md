@@ -1,0 +1,88 @@
+# OpenVBT
+
+**可自托管的单目视觉杠铃速度（VBT）与 2D 骨架动作力学分析工具 —— Web 应用 & 手机桌面 PWA。**
+
+[English](README.md) · **AGPL-3.0 开源协议** · **100% Apache-2.0 开源模型权重** · **零云端上传 / 零订阅费**
+
+只需用手机从正侧面拍一段训练视频，OpenVBT 即可在本地或个人服务器上完成杠铃追踪、速度/掉速统计、轨迹叠图导出，以及**「杠铃轨迹 × 2D 骨架关键点」联立动作诊断**。支持直接添加到 iPhone / Android 主屏幕作为独立 PWA 使用，无需越狱或开发者签名名额。
+
+---
+
+## 核心特性
+
+1. **单目杠铃 VBT 与轨迹引擎（`algo/openvbt_algo/`）**
+   - 默认采用开源 **KineDet**（`YOLOX-Tiny`，Apache-2.0，20 MB）自动推荐候选杠铃片，并支持**无模型手动框选兜底**；
+   - 双向光流（**KLT**）+ **MOSSE** 相关滤波混合追踪，支持贴边裁切圆心恢复；
+   - 输出每次向心/离心均速、峰速、行程（ROM）、时长、速度损失、Brzycki 1RM 估算、同组首末次/跨组视频并排对比、CSV/JSON 导出及 FFmpeg 速度轨迹叠加 MP4 导出。
+
+2. **杠铃 × 2D 骨架联立生物力学诊断（`pose_mechanics.py`）**
+   - **深蹲（Squat）**：髋-膝平行蹲深、起身前倾增量（防早安蹲）、底部杠铃距足中铅垂线偏移；
+   - **硬拉（Deadlift）**：起拉前/离地初段臀部先起检测、起拉距足中偏移、顶峰伸髋锁定；
+   - **卧推（Bench Press）**：触胸小臂偏垂角、基于杠铃高度交叉确认的触胸深度稳定性、抗肩点抖动的落点一致性；
+   - **杠铃划船（Barbell Row）**：起身甩背幅度、组内俯身角漂移、顶峰大臂过背线与行程完整性；
+   - **VBT × 姿态联合判据**：结合掉速与后程代偿，自动区分「看似稳速、实为代偿保速（接近技术力竭）」与「高疲劳下动作极稳」。
+
+3. **克制且诚实的 2D 单目物理边界**
+   - 严格拒绝单目侧拍无法在物理上准确测量的 3D/冠状面指标：**不瞎判脊柱圆背、膝内扣、左右不对称**；对正面机位、严重遮挡帧与残缺首 rep 自动降级或剔除，不靠幻觉硬报数据。
+
+---
+
+## 快速开始
+
+### 方式一：Docker Compose 一键自托管（推荐，适合 NAS / VPS / 本机）
+
+```bash
+git clone https://github.com/codesssss/openvbt.git
+cd openvbt
+docker compose up -d
+```
+
+浏览器访问 `http://localhost:8765`。首次启动会自动下载并校验 Apache-2.0 开源模型权重（约 34 MB）持久化到 `./model/`。
+
+如需通过 HTTPS 挂到公网域名，取消 `docker-compose.yml` 中 `OPENVBT_ACCESS_PASSWORD` 的注释即可启用内置口令登录与防爆破限流。
+
+### 方式二：本机 Python 运行（macOS / Linux / Windows）
+
+依赖 Python 3.10+（推荐 3.11 / 3.13）；可选安装 `ffmpeg` 用于导出轨迹视频和兼容手机 HEVC/高帧率录像。
+
+```bash
+git clone https://github.com/codesssss/openvbt.git
+cd openvbt
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# 下载并 SHA-256 校验开源模型权重（KineDet + RTMPose-t，共 ~34 MB）
+python3 scripts/download_models.py
+
+# 启动服务并自动打开浏览器
+python3 serve.py --warm --open
+```
+
+> **无模型手动模式**：即使不运行 `download_models.py`，服务也会自动降级为手动选框模式——在视频预览帧上拖框包住杠铃片，即可使用纯 OpenCV KLT/MOSSE 引擎完成全套 VBT 速度与轨迹分析。
+
+### iPhone / Android 免安装 PWA 使用
+
+1. 在局域网或自己的 HTTPS 域名（如 Caddy 反向代理）运行 OpenVBT；
+2. 用 **iOS Safari** 或 **Android Chrome** 打开网址；
+3. 点击 **分享 → 添加到主屏幕**（iOS）或 **安装应用**（Android），即可像独立 App 一样全屏运行。
+
+---
+
+## 开源模型与协议致谢
+
+所有推理权重均由 `scripts/download_models.py` 直接从官方上游拉取并强制校验 SHA-256：
+
+| 用途 | 模型 | 体积 | 许可证 | 上游来源 |
+| :--- | :--- | ---: | :--- | :--- |
+| 杠铃片检测 | KineDet `kd-gym-tiny-640.onnx` | 20.2 MB | Apache-2.0 | [bubba-fit/kinedet](https://huggingface.co/bubba-fit/kinedet) |
+| 2D 姿态（默认） | RTMPose-t Halpe26（`256×192` ONNX） | 13.4 MB | Apache-2.0 | [OpenMMLab MMPose](https://github.com/open-mmlab/mmpose) |
+| 2D 姿态（可选） | MediaPipe Pose Landmarker Lite（`--all`） | 5.5 MB | Apache-2.0 | [Google MediaPipe](https://github.com/google-ai-edge/mediapipe) |
+
+完整第三方许可证与字体声明（Google Fonts SIL OFL-1.1）见 [`third-party/`](third-party/) 与 [`algo/third-party/`](algo/third-party/)。
+
+---
+
+## 开源协议
+
+本项目基于 **GNU Affero General Public License v3.0（AGPL-3.0）** 开源，完整条款见 [`LICENSE`](LICENSE)。

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="108" fill="#74A6FF"/>
+  <rect x="26" y="26" width="460" height="460" rx="86" fill="none" stroke="#191919" stroke-width="18"/>
+  <!-- Outer barbell plate -->
+  <circle cx="236" cy="272" r="142" fill="#FFF9EB" stroke="#191919" stroke-width="22"/>
+  <circle cx="236" cy="272" r="96" fill="none" stroke="#191919" stroke-width="14" stroke-dasharray="28 16"/>
+  <circle cx="236" cy="272" r="34" fill="#74A6FF" stroke="#191919" stroke-width="18"/>
+  <!-- Vertical velocity vector / plumb arrow -->
+  <line x1="358" y1="398" x2="358" y2="128" stroke="#191919" stroke-width="44" stroke-linecap="round"/>
+  <polyline points="292,196 358,118 424,196" fill="none" stroke="#191919" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="358" y1="394" x2="358" y2="132" stroke="#FF6C02" stroke-width="24" stroke-linecap="round"/>
+  <polyline points="296,194 358,122 420,194" fill="none" stroke="#FF6C02" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
