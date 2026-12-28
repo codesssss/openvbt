@@ -539,11 +539,12 @@ def _analyze_squat(ctx: _Ctx) -> dict:
             comp_reasons.append('depth_drop')
             jump_f = jump_f or valid_d[-1]['ref_frame']
             jump_r = jump_r or valid_d[-1]['rep_number']
-    if len(rows) >= 2 and rows[0]['bottom_torso_deg'] is not None and rows[-1]['bottom_torso_deg'] is not None:
-        if rows[-1]['bottom_torso_deg'] - rows[0]['bottom_torso_deg'] >= 8.0 and 'torso_drift' not in comp_reasons:
+    valid_t = [r for r in rows if r['bottom_torso_deg'] is not None]
+    if len(valid_t) >= 2:
+        if valid_t[-1]['bottom_torso_deg'] - valid_t[0]['bottom_torso_deg'] >= 8.0 and 'torso_drift' not in comp_reasons:
             comp_reasons.append('torso_drift')
-            jump_f = jump_f or rows[-1]['ref_frame']
-            jump_r = jump_r or rows[-1]['rep_number']
+            jump_f = jump_f or valid_t[-1]['ref_frame']
+            jump_r = jump_r or valid_t[-1]['rep_number']
 
     takeaway = _build_squat_takeaway(rows, valid_d, valid_l, comp_reasons, jump_f, jump_r)
     return {'columns': columns, 'signals': signals, 'repetitions': rows, 'takeaway': takeaway}
@@ -581,14 +582,16 @@ def _build_squat_takeaway(rows, valid_d, valid_l, reasons, jump_f, jump_r):
             'detail_en': 'Hip crease stayed above knee or rose late in the set; hold full depth',
         }
     if 'torso_drift' in reasons:
-        d_t = round(rows[-1]['bottom_torso_deg'] - rows[0]['bottom_torso_deg'])
+        valid_t = [r for r in rows if r['bottom_torso_deg'] is not None]
+        t0, t1 = valid_t[0]['bottom_torso_deg'], valid_t[-1]['bottom_torso_deg']
+        d_t = round(t1 - t0)
         return {
             'tone': 'warm', 'compensation': True, 'late_compensation': True,
             'compensation_reasons': reasons, 'jump_frame': jump_f, 'jump_rep': jump_r,
             'title_zh': f'后程底部躯干前倾增大 (+{d_t}°)，疲劳下折叠明显',
             'title_en': f'Bottom torso lean increased (+{d_t}°) late in the set',
-            'detail_zh': f'底部躯干从 {rows[0]["bottom_torso_deg"]:.0f}° 增至 {rows[-1]["bottom_torso_deg"]:.0f}°，注意保持上背张力',
-            'detail_en': f'Bottom lean widened from {rows[0]["bottom_torso_deg"]:.0f}° to {rows[-1]["bottom_torso_deg"]:.0f}°',
+            'detail_zh': f'底部躯干从 {t0:.0f}° 增至 {t1:.0f}°，注意保持上背张力',
+            'detail_en': f'Bottom lean widened from {t0:.0f}° to {t1:.0f}°',
         }
     if reasons:
         return {
@@ -606,12 +609,21 @@ def _build_squat_takeaway(rows, valid_d, valid_l, reasons, jump_f, jump_r):
     parts_zh = ([f'均低于平行 {d_avg:.1f} cm' if d_avg >= 0 else f'贴近平行 {d_avg:+.1f} cm'] if d_avg is not None else []) + ([f'起身最大前倾仅 +{l_max:.0f}°'] if l_max is not None else [])
     parts_en = ([f'avg {d_avg:+.1f} cm below knee'] if d_avg is not None else []) + ([f'max +{l_max:.0f}° ascent lean'] if l_max is not None else [])
     single_rep = len(rows) == 1
+    if valid_d and valid_l:
+        title_zh = '单次深蹲达标且起身姿态稳，无早安代偿' if single_rep else '深蹲全部达标且起身姿态极稳，无早安代偿'
+        title_en = 'Clean depth and steady torso on this rep' if single_rep else 'Consistent depth with rock-solid torso out of the hole'
+    elif valid_d:
+        title_zh = '深蹲深度达标'
+        title_en = 'Consistent squat depth'
+    else:
+        title_zh = '起身躯干姿态稳，无早安代偿'
+        title_en = 'Steady torso angle out of the hole'
     return {
         'tone': 'good', 'compensation': False, 'late_compensation': False, 'compensation_reasons': [],
         'jump_frame': jump_f or (rows[-1]['ref_frame'] if rows else None),
         'jump_rep': jump_r or (rows[-1]['rep_number'] if rows else None),
-        'title_zh': '单次深蹲达标且起身姿态稳，无早安代偿' if single_rep else '深蹲全部达标且起身姿态极稳，无早安代偿',
-        'title_en': 'Clean depth and steady torso on this rep' if single_rep else 'Consistent depth with rock-solid torso out of the hole',
+        'title_zh': title_zh,
+        'title_en': title_en,
         'detail_zh': ' · '.join(parts_zh) or '下肢与躯干控制稳定',
         'detail_en': ' · '.join(parts_en) or 'Clean lower-body and torso mechanics',
     }
@@ -932,6 +944,7 @@ def _analyze_bench(ctx: _Ctx) -> dict:
         prev_end = rep['end_frame']
 
     bench_sh_x = float(median(sh_xs)) if len(sh_xs) >= 2 else None
+    raw_touch_dx = {}
     for row in rows:
         bf = bf_by_rep.get(row['rep_number'])
         if bf is None or ctx.mpp_h <= 0:
@@ -941,6 +954,7 @@ def _analyze_bench(ctx: _Ctx) -> dict:
             continue
         ref_sh_x = bench_sh_x if bench_sh_x is not None else ctx.poses[bf]['sh'][0]
         dx_cm = (b[0] - ref_sh_x) * ctx.mpp_h * 100.0
+        raw_touch_dx[row['rep_number']] = dx_cm
         if ctx.facing is not None:
             # facing holds head direction (+1 = head on right), so footward is -facing.
             row['metrics']['touch_to_shoulder_cm'] = _r1(dx_cm * (-ctx.facing))
@@ -1000,7 +1014,7 @@ def _analyze_bench(ctx: _Ctx) -> dict:
             if base_bys and last_by is not None and ctx.mpp_v > 0:
                 bar_confirm = (float(median(base_bys)) - last_by) * ctx.mpp_v * 100.0 >= 2.0
             else:
-                bar_confirm = True
+                bar_confirm = False
             shallow_hit = (last_e - base_e >= 10.0) and bar_confirm
 
         if shallow_hit:
@@ -1016,6 +1030,16 @@ def _analyze_bench(ctx: _Ctx) -> dict:
                 'detail_en': f'Bottom elbow angle widened {base_e:.0f}° to {last_e:.0f}° on last rep',
                 'frame': valid_e[-1]['ref_frame'], 'rep_number': valid_e[-1]['rep_number'],
             })
+        elif len(valid_e) == 1:
+            signals.append({
+                'key': 'elbow', 'tone': 'cool',
+                'label_zh': '底部肘角', 'label_en': 'Bottom elbow',
+                'value_zh': f'{avg_e:.0f}°',
+                'value_en': f'{avg_e:.0f}°',
+                'detail_zh': '仅 1 次有效观测，录满 2 次及以上可评估触胸深度稳定性',
+                'detail_en': 'Single valid rep; record 2+ reps to track touch depth consistency',
+                'frame': valid_e[0]['ref_frame'], 'rep_number': valid_e[0]['rep_number'],
+            })
         else:
             signals.append({
                 'key': 'elbow', 'tone': 'good',
@@ -1028,7 +1052,7 @@ def _analyze_bench(ctx: _Ctx) -> dict:
             })
 
     if len(valid_o) >= 2:
-        vals = [r['metrics']['touch_to_shoulder_cm'] for r in valid_o]
+        vals = [raw_touch_dx[r['rep_number']] for r in valid_o]
         spread = max(vals) - min(vals)
         ok_sp = spread <= 4.0
         if not ok_sp:
@@ -1067,15 +1091,26 @@ def _analyze_bench(ctx: _Ctx) -> dict:
             'detail_en': 'Keep forearms stacked vertically under the bar at a repeatable chest spot',
         }
     else:
-        single_rep = len(rows) == 1
+        has_touch_multi = len(valid_o) >= 2
+        if valid_t and has_touch_multi:
+            title_zh, title_en = '小臂垂直支撑稳，触胸落点一致', 'Stacked forearms and consistent chest touch'
+            detail_zh, detail_en = '底部小臂近垂直且全组落点集中，发力传导扎实', 'Vertical forearms at the chest with repeatable touch spot'
+        elif valid_t:
+            title_zh, title_en = '卧推小臂垂直，支撑扎实', 'Stacked vertical forearm at chest'
+            detail_zh, detail_en = '底部小臂近垂直支撑，发力传导扎实', 'Vertical forearm under the bar at touch'
+        elif len(valid_e) >= 2:
+            title_zh, title_en = '触胸深度控制稳定', 'Consistent touch depth across reps'
+            detail_zh, detail_en = '各次底部肘角接近，落杠深度一致', 'Bottom elbow angle stayed steady across reps'
+        else:
+            title_zh, title_en = '已完成底部肘角参考', 'Bottom elbow reference recorded'
+            detail_zh, detail_en = '仅获取单次有效观测，录满多次后可评估一致性', 'Single valid observation; record multiple reps to assess consistency'
         takeaway = {
-            'tone': 'good', 'compensation': False, 'late_compensation': False, 'compensation_reasons': [],
+            'tone': 'good' if (valid_t or len(valid_e) >= 2) else 'cool',
+            'compensation': False, 'late_compensation': False, 'compensation_reasons': [],
             'jump_frame': rows[-1]['ref_frame'] if rows else None,
             'jump_rep': rows[-1]['rep_number'] if rows else None,
-            'title_zh': '单次卧推小臂垂直，支撑扎实' if single_rep else '小臂垂直支撑稳，触胸落点一致',
-            'title_en': 'Stacked vertical forearm at chest' if single_rep else 'Stacked forearms and consistent chest touch',
-            'detail_zh': '底部小臂近垂直支撑，发力传导扎实' if single_rep else '底部小臂近垂直且全组落点集中，发力传导扎实',
-            'detail_en': 'Vertical forearm under the bar at touch' if single_rep else 'Vertical forearms at the chest with repeatable touch depth',
+            'title_zh': title_zh, 'title_en': title_en,
+            'detail_zh': detail_zh, 'detail_en': detail_en,
         }
     return {'columns': columns, 'signals': signals, 'repetitions': rows, 'takeaway': takeaway}
 

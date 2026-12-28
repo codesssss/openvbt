@@ -13,7 +13,7 @@ async function render(record,{api,onStarted}){
  <section class="panel plate-preview-panel">
  <div class="plate-preview-stage"><canvas id="plate-canvas" width="${p.width}" height="${p.height}" aria-label="${t('选片预览','Plate preview')}"></canvas></div>
  <p id="plate-selection-status" class="chart-caption" role="status">${t('正在加载预览…','Loading preview…')}</p>
- <div class="plate-candidates" role="group" aria-label="${t('目标片候选','Plate candidates')}">${p.candidates.map((_,i)=>`<button class="chip" type="button" data-plate-candidate="${i}" aria-pressed="false" disabled>${t(`候选 ${i+1}`,`Option ${i+1}`)}</button>`).join('')}<button class="button small" id="plate-manual" type="button" disabled>${t('重新框选','Draw box')}</button></div>
+ <div class="plate-candidates" role="group" aria-label="${t('目标片候选','Plate candidates')}">${p.candidates.map((_,i)=>`<button class="chip" type="button" data-plate-candidate="${i}" aria-pressed="false" disabled>${t(`候选 ${i+1}`,`Option ${i+1}`)}</button>`).join('')}<button class="button small" id="plate-manual" type="button" disabled>${p.candidates.length?t('重新框选','Draw box'):t('手动框选','Draw box')}</button></div>
  </section>
  <section class="panel cream plate-confirm-controls">
  <div class="plate-diameter-row">
@@ -45,8 +45,8 @@ async function render(record,{api,onStarted}){
    b.classList.toggle('active',active);
    b.setAttribute('aria-pressed',String(active));
   });
-  $('plate-selection-status').textContent=manual?t('拖出完整外缘，松手采用新框。','Drag around the entire plate and release.')
-   :!ready?t('正在加载预览…','Loading preview…'):!validBox(box)?t('请点选候选片或重新框选。','Select a candidate or draw a box.')
+  $('plate-selection-status').textContent=manual?t('拖出杠铃片完整外缘，松手采用新框。','Drag around the entire plate and release.')
+   :!ready?t('正在加载预览…','Loading preview…'):!validBox(box)?(p.candidates.length?t('请点选候选片或重新框选。','Select a candidate or draw a box.'):t('请点击「手动框选」并拖出杠铃片外缘。','Click “Draw box” and drag around the plate.'))
    :cm?t(`已选橙框内的片 · 填写片径 ${cm}`,`Orange box selected · Entered diameter ${cm}`):t('已选橙框内的片，请填写实际外径。','Orange box selected. Enter its actual diameter.');
   $('plate-gate-status').textContent=busy?t('正在提交，请稍候…','Submitting…'):!ready?t('请等待预览加载完成。','Wait for the preview.')
    :manual?t('请完成或取消框选。','Finish drawing or cancel.'):!validBox(box)?t('请选定训练中的杠铃片。','Select the plate used in the lift.')
@@ -70,7 +70,7 @@ async function render(record,{api,onStarted}){
  function setManual(enabled){
   manual=enabled;gesture=null;
   canvas.classList.toggle('drawing',enabled);
-  manualButton.textContent=enabled?t('取消框选','Cancel drawing'):t('重新框选','Draw a new box');
+  manualButton.textContent=enabled?t('取消框选','Cancel drawing'):(p.candidates.length?t('重新框选','Draw a new box'):t('手动框选','Draw box'));
   draw();gate();
  }
  function choose(next){box=next.slice();setManual(false);}
@@ -121,7 +121,7 @@ async function render(record,{api,onStarted}){
   try{const result=await api(`/api/jobs/${record.id}/confirm`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:p.revision,box,diameter_m:diameter.valueAsNumber/100,target_confirmed:true,diameter_confirmed:true})});if(current())await onStarted(result);}
   catch(err){if(current()){$('plate-confirm-error').textContent=err.message;$('plate-confirm-error').hidden=false;busy=false;gate();}}
  };
- image.onload=()=>{if(current()){ready=true;draw();gate();}};
+ image.onload=()=>{if(current()){ready=true;setManual(p.selection==='manual_required'||!validBox(box));}};
  image.onerror=()=>{if(current()){gate();$('plate-selection-status').textContent=t('预览加载失败，请刷新页面或换一帧。','Preview failed to load. Refresh or try another frame.');$('plate-confirm-form')?.querySelector('.plate-adjust')?.setAttribute('open','');}};
  image.src=record.poster_url+'?preview='+encodeURIComponent(p.revision);gate();
 }

@@ -5,7 +5,7 @@ from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs
 
 project = Path(SPECPATH).parent
 stage = Path(os.environ['OPENVBT_DESKTOP_STAGE'])
-data = [(str(project/'ui'), 'ui'), (str(project/'model'), 'model'),
+data = [(str(project/'ui'), 'ui'), (str(stage/'assets'), 'ui/assets'), (str(project/'model'), 'model'),
         (str(stage/'examples'), 'examples'), (str(project/'third-party'), 'third-party')]
 data += collect_data_files('mediapipe')
 data += collect_data_files('onnxruntime', includes=['capi/*.json'])

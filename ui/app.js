@@ -12,7 +12,7 @@ const detectSystemLanguage=()=>{const list=Array.isArray(navigator.languages)&&n
 const defaults = {diameter:45,saveVideo:true,lossLimit:20,lossEnabled:false,lossBasis:'first_last',unit:'kg',language:window.OpenVBTI18n?.language||detectSystemLanguage()};
 let settings = {...defaults};
 try {const saved=JSON.parse(localStorage.getItem('openvbt-preferences')||'{}');settings={...defaults,...saved,language:saved.language||defaults.language};} catch (_) {}
-const S = {records:[],examples:[],cache:new Map(),health:null,filter:'all',search:'',current:null,phase:'concentric',trackScope:'cycle',selectedRep:'all',motionKey:null,selected:null,compareId:null,compareA:0,compareB:null,compareMode:'intra',compareLeftId:null,compareLeftRep:0,compareRightId:null,compareRightRep:0,file:null,uploading:false,routeToken:0,initialized:false};
+const S = {records:[],examples:[],cache:new Map(),health:null,healthInfo:null,filter:'all',search:'',current:null,phase:'concentric',trackScope:'cycle',selectedRep:'all',motionKey:null,selected:null,compareId:null,compareA:0,compareB:null,compareMode:'intra',compareLeftId:null,compareLeftRep:0,compareRightId:null,compareRightRep:0,file:null,uploading:false,routeToken:0,initialized:false};
 const t=(zh,en)=>settings.language==='en'?en:zh;
 const sysText=s=>{const v=String(s??'');return settings.language==='en'?(window.OpenVBTI18n?.text?.(v)||v):v;};
 const SYSTEM_TITLES={'深蹲 · 5 次':'Squat · 5 reps','硬拉 · 1 次':'Deadlift · 1 rep','训练记录':'Training set','深蹲 · 训练组':'Squat · Set','硬拉 · 训练组':'Deadlift · Set','卧推 · 训练组':'Bench · Set','划船 · 训练组':'Row · Set','其他动作 · 训练组':'Other · Set'};
@@ -295,7 +295,7 @@ function renderHome(){
  const pending=S.records.filter(r=>['queued','running','awaiting_confirmation'].includes(r.status));
  const latestSpeed=done.find(hasTrendSpeed)?.summary.mean_velocity;
  const ready=S.health!==false;
- const healthText=S.health===null?t('连接中…','Connecting…'):ready?t('本机就绪','Ready offline'):t('服务未连接','Offline');
+ const healthText=S.health===null?t('连接中…','Connecting…'):healthLabel(true);
  const heroTop=done.length
   ?`<div class="home-hero-stats"><span class="home-hero-nums">${t('已记','Logged')} <b>${done.length}</b> ${t('组','sets')}${latestSpeed!=null?` · ${t('最近均速','Latest')} <b>${fmt(latestSpeed)}</b> m/s`:''}</span><a class="home-report-link" href="#report">${t('训练战报','Report')} ›</a></div>`
   :`<p class="home-hero-welcome">${t('导入侧拍训练视频，自动追踪杠铃速度、位移轨迹与关节角度。数据全程留在本机。','Import a side-view lift video to track bar velocity, path and joint angles — 100% offline.')}</p>`;
@@ -1275,7 +1275,7 @@ async function route(){
   else {location.hash='home';}
  }catch(e){if(token===S.routeToken)$('main').innerHTML=empty(t('暂时无法打开','Unable to open'),esc(sysText(e.message)),false);}
 }
-async function openImport(){if(S.uploading)return;$('diameter').value=settings.diameter;$('save-video').checked=settings.saveVideo;$('import-error').hidden=true;syncCatalogControls();syncWeightInputs();window.OpenVBTTraining.fill('plan-');$('import-dialog').showModal();}
+async function openImport(){if(S.uploading)return;$('diameter').value=settings.diameter;$('save-video').checked=settings.saveVideo;$('import-error').hidden=true;syncCatalogControls();syncWeightInputs();const autoOpt=$('seed-mode')?.querySelector('option[value="auto"]');if(autoOpt)autoOpt.textContent=S.healthInfo?.detector_mode==='manual'?t('手动框选杠铃片','Draw plate box manually'):t('自动推荐目标，再由我确认','Suggest a target for me to confirm');window.OpenVBTTraining.fill('plan-');$('import-dialog').showModal();}
 
 function selectFile(file){if(S.uploading)return;if(!file)return;S.file=file;$('file-title').setAttribute('translate','no');$('file-title').textContent=file.name;$('file-meta').textContent=fmt(file.size/1024/1024,1)+' MB · '+t('已就绪','Ready');$('record-title').value=file.name.replace(/\.[^.]+$/,'').slice(0,100);$('analyze-button').disabled=file.size>512*1024*1024;if(file.size>512*1024*1024){$('import-error').hidden=false;$('import-error').textContent=t('文件超过 512 MB，请先截取一组训练片段。','File exceeds 512 MB. Trim to a single set clip.');}else $('import-error').hidden=true;}
 async function submitExample(id){if(S.exampleSubmitting)return;S.exampleSubmitting=true;document.querySelectorAll('[data-example]').forEach(b=>b.disabled=true);try{toast(t('正在从真实示例视频创建分析任务…','Creating analysis job from sample video…'));const r=await api('/api/examples/'+id,{method:'POST'});await refresh();location.hash='job/'+r.id;}catch(e){toast(e.message);}finally{S.exampleSubmitting=false;document.querySelectorAll('[data-example]').forEach(b=>b.disabled=false);}}
@@ -1452,15 +1452,22 @@ async function poll(){
  catch(_){if(S.health!==false){S.health=false;updateHealth(false);}}
  setTimeout(poll,S.records.some(r=>['running','queued'].includes(r.status))?1000:6000);
 }
-function updateHealth(ready,error){
- const h=$('health');
- if(h){h.classList.toggle('bad',!ready);h.querySelector('span').textContent=ready?t('本机分析就绪','Local analysis ready'):sysText(error)||t('服务未连接','Offline');}
- const hh=$('home-health');
- if(hh){hh.classList.toggle('bad',!ready);hh.querySelector('span').textContent=ready?t('本机就绪','Ready offline'):sysText(error)||t('服务未连接','Offline');}
+function healthLabel(compact=false){
+ if(S.health===false)return t('服务未连接','Offline');
+ const info=S.healthInfo;
+ if(info?.model_error)return compact?t('手动框选','Manual box'):t('自动检测不可用 · 手动框选','Auto-detect off · manual box');
+ if(info?.detector_mode==='manual')return compact?t('就绪 · 手动框选','Ready · manual'):t('本机就绪 · 手动框选','Ready · manual box');
+ return compact?t('本机就绪','Ready offline'):t('本机分析就绪','Local analysis ready');
 }
-async function checkHealth(){try{const r=await api('/api/health');S.health=true;updateHealth(r.model&&!r.model_error,r.model_error?t('模型加载失败','Model failed'):null);}catch(_){S.health=false;updateHealth(false);}}
+function updateHealth(online){
+ const h=$('health');
+ if(h){h.classList.toggle('bad',!online);h.querySelector('span').textContent=healthLabel(false);}
+ const hh=$('home-health');
+ if(hh){hh.classList.toggle('bad',!online);hh.querySelector('span').textContent=healthLabel(true);}
+}
+async function checkHealth(){try{const r=await api('/api/health');S.health=true;S.healthInfo=r;updateHealth(true);}catch(_){S.health=false;S.healthInfo=null;updateHealth(false);}}
 window.addEventListener('hashchange',()=>{window.scrollTo(0,0);route();});window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;});
-async function init(){window.OpenVBTNative?.setLanguage?.(settings.language);checkHealth();try{await loadCatalog();await refresh();const x=await api('/api/examples');S.examples=x.examples;}catch(e){toast(t('未连接到本机服务。请先运行“打开 OpenVBT.command”。','Local service is offline.'));}await route();poll();if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});}
+async function init(){window.OpenVBTNative?.setLanguage?.(settings.language);checkHealth();try{await loadCatalog();await refresh();const x=await api('/api/examples');S.examples=x.examples;}catch(e){toast(t('未连接到本机服务。请先运行 Start OpenVBT.command 或 serve.py。','Local service is offline. Start OpenVBT first.'));}await route();poll();if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});}
 // Review tools, editable catalogs and camera capture share the record APIs.
 const fromKg = v => Number(v)*(settings.unit==='lb'?2.2046226218487757:1);
 const toKg = v => v===''?'':Number(v)/(settings.unit==='lb'?2.2046226218487757:1);

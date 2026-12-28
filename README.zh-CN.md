@@ -39,11 +39,11 @@ docker compose up -d
 
 浏览器访问 `http://localhost:8765`。首次启动会自动下载并校验 Apache-2.0 开源模型权重（约 34 MB）持久化到 `./model/`。
 
-如需通过 HTTPS 挂到公网域名，取消 `docker-compose.yml` 中 `OPENVBT_ACCESS_PASSWORD` 的注释即可启用内置口令登录与防爆破限流。
+默认 `docker-compose.yml` 仅绑定本机回环 `127.0.0.1:8765`。如需在局域网或通过 Caddy / Nginx 挂到公网 HTTPS 域名，请按需调整端口绑定，并取消注释 `OPENVBT_ACCESS_PASSWORD`、`OPENVBT_SECURE_COOKIE=1` 与 `OPENVBT_TRUST_PROXY=1`（反代部署时启用），即可开启内置口令登录、服务端会话过期/登出失效与防爆破限流。
 
-### 方式二：本机 Python 运行（macOS / Linux / Windows）
+### 方式二：本机 Python 运行（macOS / Linux / Windows 推荐 WSL2 或 Docker）
 
-依赖 Python 3.10+（推荐 3.11 / 3.13）；可选安装 `ffmpeg` 用于导出轨迹视频和兼容手机 HEVC/高帧率录像。
+依赖 Python 3.10+（推荐 3.11 / 3.13，Windows 用户建议直接使用上方的 Docker Compose 或 WSL2）；可选安装 `ffmpeg` 用于导出轨迹视频和兼容手机 HEVC/高帧率录像。
 
 ```bash
 git clone https://github.com/codesssss/openvbt.git
@@ -63,7 +63,7 @@ python3 serve.py --warm --open
 
 ### iPhone / Android 免安装 PWA 使用
 
-1. 在局域网或自己的 HTTPS 域名（如 Caddy 反向代理）运行 OpenVBT；
+1. 将 OpenVBT 部署在受信任的 **HTTPS** 域名后（例如 Caddy / Nginx 反向代理或 Tailscale HTTPS；纯局域网 HTTP 可正常上传分析视频，但移动端完整 PWA 离线缓存与网页相机录制需要 HTTPS 安全上下文）；
 2. 用 **iOS Safari** 或 **Android Chrome** 打开网址；
 3. 点击 **分享 → 添加到主屏幕**（iOS）或 **安装应用**（Android），即可像独立 App 一样全屏运行。
 

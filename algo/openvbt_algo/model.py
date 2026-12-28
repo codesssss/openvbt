@@ -207,7 +207,7 @@ class PlateDetector:
         out0_shape = outputs[0].shape if outputs else ()
         if len(outputs) == 1 and len(out0_shape) == 3 and out0_shape[-1] == 13:
             self.backend = "kinedet"
-        elif len(outputs) >= 3:
+        elif len(outputs) >= 3 and (not out0_shape or out0_shape[-1] in (4, None) or isinstance(out0_shape[-1], str)):
             self.backend = "generic_3out"
         else:
             raise ValueError(
@@ -233,13 +233,31 @@ class PlateDetector:
                 class_ids=self.plate_class_ids,
             )
 
-        boxes, scores, labels = self.sess.run(None, {self.input_name: self.preprocess(rgb)})[:3]
+        raw_out = self.sess.run(None, {self.input_name: self.preprocess(rgb)})[:3]
+        boxes = np.asarray(raw_out[0], dtype=np.float32)
+        scores = np.asarray(raw_out[1], dtype=np.float32)
+        labels = np.asarray(raw_out[2])
+        if boxes.ndim == 3 and boxes.shape[0] == 1:
+            boxes = boxes[0]
+        if scores.ndim == 2 and scores.shape[0] == 1:
+            scores = scores[0]
+        if labels.ndim == 2 and labels.shape[0] == 1:
+            labels = labels[0]
+        if (boxes.ndim != 2 or boxes.shape[1] != 4
+                or scores.ndim != 1 or labels.ndim != 1
+                or not (len(boxes) == len(scores) == len(labels))):
+            raise ValueError(
+                f"Incompatible 3-output detector tensors: boxes={boxes.shape}, scores={scores.shape}, labels={labels.shape}"
+            )
         out = []
         for b, s, l in zip(boxes, scores, labels):
-            if s < score_threshold:
+            sf = float(s)
+            if not math.isfinite(sf) or sf < score_threshold:
                 continue
-            out.append(Detection((float(b[0]), float(b[1]), float(b[2]), float(b[3])),
-                                 float(s), int(l)))
+            coords = (float(b[0]), float(b[1]), float(b[2]), float(b[3]))
+            if not all(math.isfinite(v) for v in coords) or coords[2] <= coords[0] or coords[3] <= coords[1]:
+                continue
+            out.append(Detection(coords, sf, int(l)))
         out.sort(key=lambda d: d.score, reverse=True)
         return out
 

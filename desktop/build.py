@@ -37,7 +37,8 @@ def main():
                 raise RuntimeError('Cannot extract sample poster: '+str(source))
             h, w = image.shape[:2]
             image = cv2.resize(image, (round(w*400/h), 400))
-            if not cv2.imwrite(str(project/'ui/assets'/f'demo-{name}.jpg'), image, [cv2.IMWRITE_JPEG_QUALITY,85]):
+            (stage/'assets').mkdir(parents=True, exist_ok=True)
+            if not cv2.imwrite(str(stage/'assets'/f'demo-{name}.jpg'), image, [cv2.IMWRITE_JPEG_QUALITY,85]):
                 raise RuntimeError('Cannot save sample poster')
             manifest.append(dict(id=name, path=relative, bytes=source.stat().st_size,
                 sha256=hashlib.sha256(source.read_bytes()).hexdigest(), frames=int(cap.get(7)), fps=cap.get(5)))
@@ -57,7 +58,7 @@ def main():
     subprocess.run(['iconutil','-c','icns',str(iconset),'-o',str(stage/'OpenVBT.icns')],check=True)
     env = dict(os.environ, OPENVBT_DESKTOP_STAGE=str(stage))
     subprocess.run([sys.executable,'-m','PyInstaller','--noconfirm','--distpath',str(args.dist_dir.resolve()),
-                    '--workpath',str(args.work_dir.resolve()/'pyinstaller'),str(project/'desktop/OpenVBTDesktop.spec')],
+                    '--workpath',str(args.work_dir.resolve()/'pyinstaller'),str(project/'desktop/OpenVBT.spec')],
                    env=env,check=True)
 
 

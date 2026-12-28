@@ -4,13 +4,16 @@ services:
     container_name: openvbt
     restart: unless-stopped
     ports:
-      - "8765:8765"
+      # Localhost-only by default. To expose on LAN or behind a reverse proxy,
+      # change to "8765:8765" and set OPENVBT_ACCESS_PASSWORD below.
+      - "127.0.0.1:8765:8765"
     volumes:
       - ./data:/app/data
       - ./model:/app/model
     environment:
       # Auto-downloads Apache-2.0 detector + RTMPose weights (~34 MB total) on first start.
       OPENVBT_AUTO_DOWNLOAD_MODELS: "1"
-      # Optional: uncomment to require a passphrase when exposing over HTTPS / reverse proxy.
+      # Recommended whenever exposing beyond localhost (e.g. behind Caddy / Nginx HTTPS):
       # OPENVBT_ACCESS_PASSWORD: "change-me-to-a-strong-passphrase"
       # OPENVBT_SECURE_COOKIE: "1"
+      # OPENVBT_TRUST_PROXY: "1"

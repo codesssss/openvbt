@@ -39,11 +39,11 @@ docker compose up -d
 
 Open `http://localhost:8765`. On first start, the container downloads and SHA-256 verifies the open-source Apache-2.0 weights (~34 MB total) into `./model/`.
 
-To expose OpenVBT over HTTPS (e.g. behind Caddy or Nginx) with passphrase protection, uncomment `OPENVBT_ACCESS_PASSWORD` in `docker-compose.yml` — OpenVBT uses an `HttpOnly` signed session cookie with brute-force rate limiting.
+By default `docker-compose.yml` binds `127.0.0.1:8765` (localhost only). To expose OpenVBT on a LAN or public HTTPS domain (e.g. behind Caddy or Nginx), update the port binding as needed and enable `OPENVBT_ACCESS_PASSWORD`, `OPENVBT_SECURE_COOKIE=1`, and `OPENVBT_TRUST_PROXY=1` (when behind a trusted reverse proxy) — OpenVBT uses `HttpOnly` server-tracked session cookies with expiration, logout revocation, and brute-force rate limiting.
 
-### Option 2: Local Python (macOS / Linux / Windows)
+### Option 2: Local Python (macOS / Linux / Windows via WSL2 or Docker)
 
-Requires Python 3.10+ (tested on 3.11 / 3.13) and optional `ffmpeg` (for MP4 overlay export and mobile HEVC/VFR video normalization).
+Requires Python 3.10+ (tested on 3.11 / 3.13) on macOS / Linux (on Windows, use Docker Compose or WSL2), plus optional `ffmpeg` (for MP4 overlay export and mobile HEVC/VFR video normalization).
 
 ```bash
 git clone https://github.com/codesssss/openvbt.git
@@ -63,7 +63,7 @@ python3 serve.py --warm --open
 
 ### Mobile PWA (iOS & Android — No App Store Needed)
 
-1. Host OpenVBT on your LAN or personal HTTPS domain (e.g. via Caddy).
+1. Host OpenVBT behind a trusted **HTTPS** domain (e.g. Caddy / Nginx reverse proxy, or Tailscale HTTPS — note that plain LAN HTTP works for video upload, while full iOS/Android PWA Service Worker caching and in-browser camera recording require HTTPS).
 2. Open the URL in **Safari (iOS)** or **Chrome (Android)**.
 3. Tap **Share → Add to Home Screen** (iOS) or **Install App** (Android).
 
@@ -90,8 +90,9 @@ See [`third-party/`](third-party/) and [`algo/third-party/`](algo/third-party/) 
 | `OPENVBT_DATA_DIR` | `./data` | SQLite database (`openvbt.sqlite3`) and saved videos |
 | `OPENVBT_DETECTOR_MODEL` | `./model/kd-gym-tiny-640.onnx` | Custom ONNX detector path (supports KineDet YOLOX or 3-output ONNX) |
 | `OPENVBT_AUTO_DOWNLOAD_MODELS` | unset | Set to `1` to fetch missing Apache-2.0 weights automatically on startup |
-| `OPENVBT_ACCESS_PASSWORD` | unset | Enable built-in passphrase gate + signed session cookie |
+| `OPENVBT_ACCESS_PASSWORD` | unset | Enable built-in passphrase gate + server-tracked session cookies |
 | `OPENVBT_SECURE_COOKIE` | unset | Set to `1` when serving behind HTTPS |
+| `OPENVBT_TRUST_PROXY` | unset | Set to `1` only behind a trusted reverse proxy (reads `X-Real-IP` / `X-Forwarded-For` & `X-Forwarded-Proto`) |
 
 ---
 

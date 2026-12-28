@@ -60,7 +60,9 @@ def get_detector():
                     _DETECTOR_FAILED = None
                 except Exception as exc:
                     _DETECTOR_FAILED = str(exc)
-                    raise RuntimeError('检测模型未能加载，请检查模型和 Python 环境。') from exc
+                    _DETECTOR = NullPlateDetector()
+                    _DETECTOR_MODE = 'manual'
+                    sys.stderr.write(f'[openvbt] detector load failed, falling back to manual box mode: {exc}\n')
     return _DETECTOR
 
 
@@ -77,9 +79,20 @@ def analyze_file(path, diameter, order, tracker, progress=None, confirmed_seed=N
         cap = cv2.VideoCapture(str(path))
         try:
             if not cap.isOpened(): raise ValueError('无法读取视频')
-            fps = float(cap.get(cv2.CAP_PROP_FPS))
-            seed = dict(frame=confirmed_seed.get('frame', int(round(confirmed_seed['time_s']*fps))), box=tuple(confirmed_seed['box']),
-                        width=int(cap.get(3)), height=int(cap.get(4)), frames=int(cap.get(7)),
+            width, height = int(cap.get(3)), int(cap.get(4))
+            frames, fps = int(cap.get(7)), float(cap.get(cv2.CAP_PROP_FPS))
+            if min(width, height, frames) <= 0 or not math.isfinite(fps) or fps <= 0:
+                raise ValueError('无法读取视频尺寸、帧数或帧率')
+            if 'frame' in confirmed_seed and confirmed_seed['frame'] is not None:
+                frame = int(confirmed_seed['frame'])
+            else:
+                frame = int(round(float(confirmed_seed['time_s']) * fps))
+            box = tuple(float(v) for v in confirmed_seed['box'])
+            if (len(box) != 4 or not all(math.isfinite(v) for v in box)
+                    or not (0.0 <= box[0] < box[2] <= width and 0.0 <= box[1] < box[3] <= height)
+                    or min(box[2] - box[0], box[3] - box[1]) < 4.0):
+                raise ValueError('杠铃片确认框超出画面或尺寸无效')
+            seed = dict(frame=frame, box=box, width=width, height=height, frames=frames,
                         candidates=0, score=None, selection='user_confirmed')
             if not 0 <= seed['frame'] < seed['frames']: raise ValueError('确认帧超出视频范围')
         finally: cap.release()
@@ -186,6 +199,9 @@ class Application:
         self.access_password = os.environ.get('OPENVBT_ACCESS_PASSWORD', '')
         self._auth_lock = threading.Lock()
         self._auth_failures = {}
+        self._sessions_file = directory / '.sessions.json'
+        self._sessions = {}
+        self._session_ttl = 15552000
         if self.access_password:
             sec_file = directory / '.session_secret'
             if sec_file.is_file():
@@ -198,15 +214,76 @@ class Application:
                 except OSError:
                     pass
                 self._session_secret = secret_hex.encode('utf-8')
+            self._pw_digest = hmac.new(self._session_secret, b'openvbt-pw:' + self.access_password.encode('utf-8'), hashlib.sha256).hexdigest()
+            self._load_sessions()
         else:
             self._session_secret = b''
+            self._pw_digest = ''
         self.jobs = queue.Queue(maxsize=8)
         self.confirm_lock = threading.Lock()
         self.worker = threading.Thread(target=self._work, daemon=True, name='openvbt-analysis')
         self.worker.start()
 
-    def session_token(self):
-        return hmac.new(self._session_secret, b'openvbt-v1:' + self.access_password.encode('utf-8'), hashlib.sha256).hexdigest()
+    def _load_sessions(self):
+        if not self._sessions_file.is_file():
+            return
+        try:
+            data = json.loads(self._sessions_file.read_text(encoding='utf-8'))
+            if data.get('pw') != self._pw_digest:
+                self._sessions = {}
+                return
+            now = time.time()
+            self._sessions = {k: float(v) for k, v in (data.get('tokens') or {}).items() if float(v) > now}
+        except Exception:
+            self._sessions = {}
+
+    def _save_sessions(self):
+        payload = json.dumps({'pw': self._pw_digest, 'tokens': self._sessions})
+        tmp = self._sessions_file.with_name('.sessions.tmp')
+        tmp.write_text(payload, encoding='utf-8')
+        try:
+            tmp.chmod(0o600)
+        except OSError:
+            pass
+        tmp.replace(self._sessions_file)
+
+    def issue_session(self):
+        token = secrets.token_urlsafe(32)
+        now = time.time()
+        with self._auth_lock:
+            self._sessions = {k: v for k, v in self._sessions.items() if v > now}
+            if len(self._sessions) >= 32:
+                oldest = sorted(self._sessions.items(), key=lambda kv: kv[1])[:-31]
+                for k, _ in oldest:
+                    self._sessions.pop(k, None)
+            self._sessions[token] = now + self._session_ttl
+            self._save_sessions()
+        return token
+
+    def verify_session(self, token):
+        if not token:
+            return False
+        now = time.time()
+        with self._auth_lock:
+            matched = None
+            for k, exp in list(self._sessions.items()):
+                if exp <= now:
+                    self._sessions.pop(k, None)
+                elif hmac.compare_digest(token, k):
+                    matched = k
+            return matched is not None
+
+    def revoke_session(self, token):
+        if not token:
+            return
+        with self._auth_lock:
+            removed = False
+            for k in list(self._sessions):
+                if hmac.compare_digest(token, k):
+                    self._sessions.pop(k, None)
+                    removed = True
+            if removed:
+                self._save_sessions()
 
     def is_rate_limited(self, ip):
         now = time.monotonic()
@@ -446,22 +523,27 @@ class Handler(BaseHTTPRequestHandler):
             try: self.wfile.write(body)
             except (BrokenPipeError,ConnectionResetError): pass
 
+    def _trust_proxy(self):
+        return os.environ.get('OPENVBT_TRUST_PROXY') == '1'
+
     def _client_ip(self):
         peer=self.client_address[0] if self.client_address else '0.0.0.0'
-        if peer in ('127.0.0.1','::1'):
-            fwd=self.headers.get('X-Forwarded-For','').split(',')[0].strip()
+        if self._trust_proxy():
+            fwd=(self.headers.get('X-Real-IP') or self.headers.get('X-Forwarded-For','').split(',')[0]).strip()
             if fwd: return fwd
         return peer
 
-    def _is_authed(self):
+    def _session_cookie_value(self):
         raw=self.headers.get('Cookie','')
-        if not raw: return False
+        if not raw: return ''
         cookie=SimpleCookie()
         try: cookie.load(raw)
-        except Exception: return False
+        except Exception: return ''
         morsel=cookie.get('openvbt_session')
-        if not morsel or not morsel.value: return False
-        return hmac.compare_digest(morsel.value, self.app.session_token())
+        return morsel.value if morsel and morsel.value else ''
+
+    def _is_authed(self):
+        return self.app.verify_session(self._session_cookie_value())
 
     def _is_public_path(self, path):
         if path in ('/login','/manifest.webmanifest','/assets/icon.svg','/assets/icon-192.png','/assets/icon-512.png','/assets/apple-touch-icon.png'):
@@ -500,7 +582,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def _session_cookie_flags(self):
-        secure=(self.headers.get('X-Forwarded-Proto','').lower()=='https' or os.environ.get('OPENVBT_SECURE_COOKIE')=='1')
+        secure=(os.environ.get('OPENVBT_SECURE_COOKIE')=='1'
+                or (self._trust_proxy() and self.headers.get('X-Forwarded-Proto','').lower()=='https'))
         return '; HttpOnly; SameSite=Lax; Path=/' + ('; Secure' if secure else '')
 
     def _handle_login_post(self):
@@ -526,7 +609,8 @@ class Handler(BaseHTTPRequestHandler):
             pw=dict(parse_qsl(raw, keep_blank_values=True)).get('password','')
         if hmac.compare_digest(pw.encode('utf-8'), self.app.access_password.encode('utf-8')):
             self.app.clear_failures(ip)
-            cookie=f'openvbt_session={self.app.session_token()}; Max-Age=15552000{self._session_cookie_flags()}'
+            token=self.app.issue_session()
+            cookie=f'openvbt_session={token}; Max-Age={self.app._session_ttl}{self._session_cookie_flags()}'
             if is_json: self._json(dict(ok=True),200,headers={'Set-Cookie':cookie})
             else: self._redirect('/', cookie)
         else:
@@ -537,6 +621,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _handle_logout_post(self):
         if not self._check_origin(): return
+        self.app.revoke_session(self._session_cookie_value())
         cookie=f'openvbt_session=; Max-Age=0{self._session_cookie_flags()}'
         self._redirect('/login', cookie)
 
@@ -600,6 +685,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url=urlparse(self.path)
         path=unquote(url.path)
+        if path=='/healthz':
+            self._json(dict(ok=True))
+            return
         if self.app.access_password and path=='/login':
             if self._is_authed(): self._redirect('/')
             else: self._send_login_page(200)
@@ -607,9 +695,11 @@ class Handler(BaseHTTPRequestHandler):
         if not self._require_auth(path): return
         if path=='/api/health':
             model_exists = Path(MODEL).is_file()
+            model_loaded = _DETECTOR is not None and _DETECTOR_MODE != 'manual'
+            detector_mode = _DETECTOR_MODE if _DETECTOR is not None else ('unloaded' if model_exists else 'manual')
             pose_ready = (ROOT / 'model' / 'rtmpose_t_halpe26.onnx').is_file() or (ROOT / 'model' / MODEL_NAME).is_file()
-            self._json(dict(ok=True,api_version=2,model=model_exists,model_loaded=_DETECTOR is not None,
-                detector_mode=_DETECTOR_MODE if _DETECTOR is not None else ('kinedet' if model_exists else 'manual'),
+            self._json(dict(ok=True,api_version=2,model=model_exists,model_loaded=model_loaded,
+                detector_mode=detector_mode,
                 pose_ready=pose_ready,
                 model_error=_DETECTOR_FAILED,queued=self.app.jobs.qsize(),storage='sqlite',
                 video_export=bool(find_ffmpeg()),
@@ -1036,12 +1126,14 @@ def main():
     parser.add_argument('--open',action='store_true')
     args=parser.parse_args()
     if os.environ.get('OPENVBT_AUTO_DOWNLOAD_MODELS') == '1':
-        try:
-            sys.path.insert(0, str(ROOT / 'scripts'))
-            import download_models
-            download_models.ensure_models(model_dir=ROOT / 'model')
-        except Exception as exc:
-            print(f'[openvbt] auto-download skipped: {exc}', file=sys.stderr, flush=True)
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        import download_models
+        keys = ['rtmpose'] if os.environ.get('OPENVBT_DETECTOR_MODEL') else ['detector', 'rtmpose']
+        for key in keys:
+            try:
+                download_models.ensure_model(key, ROOT / 'model')
+            except Exception as exc:
+                print(f'[openvbt] auto-download skipped ({key}): {exc}', file=sys.stderr, flush=True)
     # Double-clicking the launcher reopens this app, rather than starting a
     # second writer and marking the first process's running jobs interrupted.
     import urllib.request

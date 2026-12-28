@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import shutil
 import sys
 import tempfile
 import urllib.request
@@ -25,6 +24,7 @@ MODELS = {
         "sha256": "347febb3bd58be198d8664b1b6fd98098e5cb82b869b949a0cf785650693ac04",
         "license": "Apache-2.0 (bubba-fit/kinedet)",
         "zip_member": None,
+        "max_bytes": 80 * 1024 * 1024,
         "default": True,
     },
     "rtmpose": {
@@ -33,6 +33,7 @@ MODELS = {
         "sha256": "7d0075fbc44b2e696af21ac4555333fbb43405bf8dcc8d44c17c98d23818c710",
         "license": "Apache-2.0 (OpenMMLab MMPose)",
         "zip_member": "end2end.onnx",
+        "max_bytes": 80 * 1024 * 1024,
         "default": True,
     },
     "mediapipe": {
@@ -41,6 +42,7 @@ MODELS = {
         "sha256": "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
         "license": "Apache-2.0 (Google MediaPipe)",
         "zip_member": None,
+        "max_bytes": 40 * 1024 * 1024,
         "default": False,
     },
 }
@@ -54,10 +56,22 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def _download_to(url: str, dest: Path) -> None:
+def _copy_limited(src, dst, max_bytes: int, label: str) -> int:
+    total = 0
+    while True:
+        chunk = src.read(1024 * 1024)
+        if not chunk:
+            return total
+        total += len(chunk)
+        if total > max_bytes:
+            raise RuntimeError(f"{label} exceeds size limit ({max_bytes} bytes)")
+        dst.write(chunk)
+
+
+def _download_to(url: str, dest: Path, max_bytes: int) -> None:
     req = urllib.request.Request(url, headers={"User-Agent": "OpenVBT-ModelDownloader/1.0"})
     with urllib.request.urlopen(req, timeout=120) as resp, dest.open("wb") as out:
-        shutil.copyfileobj(resp, out, length=1024 * 1024)
+        _copy_limited(resp, out, max_bytes, dest.name)
 
 
 def ensure_model(key: str, model_dir: Path, *, force: bool = False) -> Path:
@@ -65,39 +79,53 @@ def ensure_model(key: str, model_dir: Path, *, force: bool = False) -> Path:
     model_dir.mkdir(parents=True, exist_ok=True)
     target = model_dir / spec["filename"]
     expected = spec["sha256"]
+    max_bytes = int(spec.get("max_bytes") or 100 * 1024 * 1024)
+    had_mismatch = False
 
     if not force and target.is_file():
         actual = sha256_file(target)
         if actual == expected:
             print(f"[ok] {target.name} verified ({spec['license']})", flush=True)
             return target
+        had_mismatch = True
         print(f"[warn] {target.name} checksum mismatch; re-downloading...", flush=True)
 
     print(f"[download] {target.name} <- {spec['url']}", flush=True)
-    with tempfile.TemporaryDirectory(dir=str(model_dir)) as tmp:
-        tmp_path = Path(tmp)
-        raw = tmp_path / "download.bin"
-        _download_to(spec["url"], raw)
-        extracted = tmp_path / spec["filename"]
-        if spec["zip_member"]:
-            with zipfile.ZipFile(raw) as zf:
-                member = next(
-                    (n for n in zf.namelist() if n.endswith("/" + spec["zip_member"]) or n == spec["zip_member"]),
-                    None,
-                )
-                if member is None:
-                    raise RuntimeError(f"Archive missing {spec['zip_member']}")
-                with zf.open(member) as src_f, extracted.open("wb") as dst_f:
-                    shutil.copyfileobj(src_f, dst_f)
-        else:
-            raw.replace(extracted)
+    try:
+        with tempfile.TemporaryDirectory(dir=str(model_dir)) as tmp:
+            tmp_path = Path(tmp)
+            raw = tmp_path / "download.bin"
+            _download_to(spec["url"], raw, max_bytes)
+            extracted = tmp_path / spec["filename"]
+            if spec["zip_member"]:
+                with zipfile.ZipFile(raw) as zf:
+                    member = next(
+                        (n for n in zf.namelist() if n.endswith("/" + spec["zip_member"]) or n == spec["zip_member"]),
+                        None,
+                    )
+                    if member is None:
+                        raise RuntimeError(f"Archive missing {spec['zip_member']}")
+                    if zf.getinfo(member).file_size > max_bytes:
+                        raise RuntimeError(f"{spec['zip_member']} exceeds size limit ({max_bytes} bytes)")
+                    with zf.open(member) as src_f, extracted.open("wb") as dst_f:
+                        _copy_limited(src_f, dst_f, max_bytes, spec["zip_member"])
+            else:
+                raw.replace(extracted)
 
-        actual = sha256_file(extracted)
-        if actual != expected:
-            raise RuntimeError(
-                f"SHA-256 mismatch for {target.name}: expected {expected}, got {actual}"
-            )
-        extracted.replace(target)
+            actual = sha256_file(extracted)
+            if actual != expected:
+                raise RuntimeError(
+                    f"SHA-256 mismatch for {target.name}: expected {expected}, got {actual}"
+                )
+            extracted.replace(target)
+    except Exception:
+        if had_mismatch and target.is_file():
+            invalid = target.with_name(target.name + ".invalid")
+            try:
+                target.replace(invalid)
+            except OSError:
+                pass
+        raise
     print(f"[ok] {target.name} saved & verified ({target.stat().st_size / 1024 / 1024:.1f} MB)", flush=True)
     return target
 
