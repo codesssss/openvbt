@@ -83,7 +83,13 @@ def test_path_traversal_blocked(base_url):
 def test_health_reports_model(base_url):
     code, body = get_json(f"{base_url}/api/health")
     assert code == 200 and body["ok"] is True
-    assert body["model"] is True, f"模型文件不在：{serve.MODEL}"
+    expected_model = serve.MODEL.is_file()
+    assert body["model"] is expected_model
+    if expected_model:
+        assert body["detector_mode"] in ("kinedet", "generic_3out", "custom", "unloaded")
+    else:
+        assert body["detector_mode"] == "manual"
+        assert body["model_loaded"] is False
     assert body["storage"] == "sqlite"
     assert body["api_version"] == 2
 
