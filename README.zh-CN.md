@@ -1,10 +1,66 @@
-# OpenVBT
+<div align="center">
+  <img src="ui/assets/icon.svg" alt="OpenVBT Logo" width="96" height="96">
+  <h1>OpenVBT</h1>
+  <p><strong>可自托管的单目视觉杠铃速度（VBT）与 2D 骨架动作力学分析工具 —— Web 应用 &amp; 手机桌面 PWA。</strong></p>
+  <p>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="License: AGPL-3.0"></a>
+    <a href="https://github.com/codesssss/openvbt/actions/workflows/ci.yml"><img src="https://github.com/codesssss/openvbt/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+    <img src="https://img.shields.io/badge/Weights-Apache--2.0-green.svg" alt="Weights: Apache-2.0">
+    <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB.svg" alt="Python 3.10+">
+    <img src="https://img.shields.io/badge/Docker-Ready-2496ED.svg" alt="Docker Ready">
+  </p>
+  <p>
+    <a href="README.md">English</a> ·
+    <a href="#效果预览">效果预览</a> ·
+    <a href="#快速开始">快速开始</a> ·
+    <a href="#开源模型与协议致谢">开源模型</a>
+  </p>
+</div>
 
-**可自托管的单目视觉杠铃速度（VBT）与 2D 骨架动作力学分析工具 —— Web 应用 & 手机桌面 PWA。**
+只需用手机从正侧面拍一段训练视频，OpenVBT 即可在本地或个人服务器上完成杠铃追踪、速度/掉速统计、轨迹叠图导出，以及**「杠铃轨迹 × 2D 骨架关键点」联立动作诊断**。支持直接添加到 iPhone / Android 主屏幕作为独立 PWA 使用，**零云端上传、零订阅费、无需 App Store 或开发者签名名额**。
 
-[English](README.md) · **AGPL-3.0 开源协议** · **100% Apache-2.0 开源模型权重** · **零云端上传 / 零订阅费**
+---
 
-只需用手机从正侧面拍一段训练视频，OpenVBT 即可在本地或个人服务器上完成杠铃追踪、速度/掉速统计、轨迹叠图导出，以及**「杠铃轨迹 × 2D 骨架关键点」联立动作诊断**。支持直接添加到 iPhone / Android 主屏幕作为独立 PWA 使用，无需越狱或开发者签名名额。
+## 效果预览
+
+<table>
+  <tr>
+    <td align="center" width="35%">
+      <img src="docs/media/demo-overlay.gif" alt="OpenVBT 导出的深蹲杠铃轨迹与实时速度 HUD 视频" width="270"><br>
+      <sub><b>深蹲轨迹与速度 HUD 叠加导出</b><br>干净笔直的上行蓝线 / 下行橙线 + 实时速度波形</sub>
+    </td>
+    <td align="center" width="65%">
+      <img src="docs/media/desktop-detail.png" alt="OpenVBT 桌面端深蹲轨迹与速度联动回放界面"><br>
+      <sub><b>桌面端深蹲分析回放</b><br>杠铃轨迹、足中铅垂线与逐帧速度联动回看</sub>
+    </td>
+  </tr>
+</table>
+
+<details open>
+<summary><b>更多界面截图 —— 速度与轨迹网格、2D 骨架力学诊断、自动选片与手机端 PWA</b></summary>
+<br>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/media/desktop-charts.png" alt="深蹲速度总结与 10 cm 轨迹网格"><br>
+      <sub><b>VBT 速度复盘与 10 cm 轨迹网格</b><br>均速 / 峰速、速度损失、上下行回环差与竖直行程</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/media/desktop-mechanics.png" alt="硬拉杠铃与 2D 骨架联立生物力学诊断界面"><br>
+      <sub><b>杠铃 × 2D 骨架生物力学诊断</b><br>硬拉离地髋杠同步检测与顶峰伸髋锁定角</sub>
+    </td>
+  </tr>
+</table>
+<p align="center">
+  <img src="docs/media/desktop-confirm.png" alt="KineDet 深蹲红片自动选片与人工一键确认界面" width="680"><br>
+  <sub><b>自动选片推荐 + 一键确认</b> —— KineDet（Apache-2.0）自动框选杠铃片，无模型时可无缝手动拖框</sub>
+</p>
+<p align="center">
+  <img src="docs/media/mobile-home.png" alt="OpenVBT 手机端 PWA 首页" width="270">&nbsp;&nbsp;&nbsp;
+  <img src="docs/media/mobile-detail.png" alt="OpenVBT 手机端 PWA 深蹲轨迹回放界面" width="270"><br>
+  <sub><b>iOS / Android 桌面独立 PWA</b> —— 添加到主屏幕全屏运行，自托管私密训练库</sub>
+</p>
+</details>
 
 ---
 
@@ -80,6 +136,8 @@ python3 serve.py --warm --open
 | 2D 姿态（可选） | MediaPipe Pose Landmarker Lite（`--all`） | 5.5 MB | Apache-2.0 | [Google MediaPipe](https://github.com/google-ai-edge/mediapipe) |
 
 完整第三方许可证与字体声明（Google Fonts SIL OFL-1.1）见 [`third-party/`](third-party/) 与 [`algo/third-party/`](algo/third-party/)。
+
+上方界面截图与轨迹叠图演示均由 OpenVBT 在开源举铁实拍视频上真实运行生成：深蹲来自 [arithman34/plate_tracker](https://github.com/arithman34/plate_tracker)（MIT），硬拉来自 Wikimedia Commons（[FitnessScape](https://commons.wikimedia.org/wiki/File:Deadlift_-_exercise_demonstration_video.webm)，CC BY 3.0）。
 
 ---
 

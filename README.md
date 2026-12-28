@@ -1,10 +1,66 @@
-# OpenVBT
+<div align="center">
+  <img src="ui/assets/icon.svg" alt="OpenVBT Logo" width="96" height="96">
+  <h1>OpenVBT</h1>
+  <p><strong>Self-hosted monocular barbell velocity (VBT) and 2D pose biomechanics analyzer — Web app &amp; mobile PWA.</strong></p>
+  <p>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="License: AGPL-3.0"></a>
+    <a href="https://github.com/codesssss/openvbt/actions/workflows/ci.yml"><img src="https://github.com/codesssss/openvbt/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+    <img src="https://img.shields.io/badge/Weights-Apache--2.0-green.svg" alt="Weights: Apache-2.0">
+    <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB.svg" alt="Python 3.10+">
+    <img src="https://img.shields.io/badge/Docker-Ready-2496ED.svg" alt="Docker Ready">
+  </p>
+  <p>
+    <a href="README.zh-CN.md">简体中文</a> ·
+    <a href="#preview">Preview</a> ·
+    <a href="#quick-start">Quick Start</a> ·
+    <a href="#open-source-models--attribution">Models</a>
+  </p>
+</div>
 
-**Self-hosted monocular barbell velocity (VBT) and 2D pose biomechanics analyzer — Web app & mobile PWA.**
+OpenVBT turns a single side-view phone video into barbell velocity metrics, bar path overlays, and coupled **barbell × 2D pose biomechanics diagnostics** for squat, deadlift, bench press, and barbell row. Run it locally on a laptop, NAS, or VPS and install it to your iPhone or Android home screen as a standalone PWA — **no cloud uploads, no subscriptions**.
 
-[简体中文](README.zh-CN.md) · **AGPL-3.0** · **100% Open-Source Weights (Apache-2.0)** · **No Cloud / No Subscription**
+---
 
-OpenVBT turns a single side-view phone video into barbell velocity metrics, bar path overlays, and coupled **barbell × 2D pose biomechanics diagnostics** for squat, deadlift, bench press, and barbell row. Run it locally on a laptop, NAS, or VPS and install it to your iPhone or Android home screen as a standalone PWA.
+## Preview
+
+<table>
+  <tr>
+    <td align="center" width="35%">
+      <img src="docs/media/demo-overlay.gif" alt="OpenVBT exported back-squat bar-path &amp; live velocity HUD overlay" width="270"><br>
+      <sub><b>Exported Squat Bar-Path &amp; Velocity HUD</b><br>Clean vertical blue/orange bar path + live velocity curve</sub>
+    </td>
+    <td align="center" width="65%">
+      <img src="docs/media/desktop-detail.png" alt="OpenVBT desktop back squat replay with vertical bar path overlay"><br>
+      <sub><b>Desktop Analysis Replay</b><br>Back squat working set with bar path, midfoot plumb line &amp; per-frame speed</sub>
+    </td>
+  </tr>
+</table>
+
+<details open>
+<summary><b>More Screenshots — Velocity &amp; Path Charts, 2D Pose Mechanics, Plate Confirm &amp; Mobile PWA</b></summary>
+<br>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/media/desktop-charts.png" alt="Back squat velocity takeaways and 10 cm bar path grid"><br>
+      <sub><b>VBT Takeaways &amp; 10 cm Bar-Path Grid</b><br>Mean/peak speed, velocity loss, loop gap &amp; vertical ROM</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/media/desktop-mechanics.png" alt="Coupled deadlift barbell and 2D pose biomechanics diagnostics"><br>
+      <sub><b>Coupled Barbell × 2D Pose Mechanics</b><br>Deadlift floor-break hip shoot check &amp; top hip lockout</sub>
+    </td>
+  </tr>
+</table>
+<p align="center">
+  <img src="docs/media/desktop-confirm.png" alt="KineDet plate proposal and user confirmation step" width="680"><br>
+  <sub><b>Auto Plate Proposal + One-Tap Confirm</b> — KineDet (Apache-2.0) auto-boxes the plate, with zero-model manual draw fallback</sub>
+</p>
+<p align="center">
+  <img src="docs/media/mobile-home.png" alt="OpenVBT mobile PWA home screen" width="270">&nbsp;&nbsp;&nbsp;
+  <img src="docs/media/mobile-detail.png" alt="OpenVBT mobile PWA back squat replay with bar path overlay" width="270"><br>
+  <sub><b>iOS &amp; Android Standalone PWA</b> — Add to Home Screen with no App Store or developer slots required</sub>
+</p>
+</details>
 
 ---
 
@@ -80,6 +136,8 @@ All ML weights are fetched directly from their official upstream repositories by
 | 2D Pose (Optional) | MediaPipe Pose Landmarker Lite (`--all`) | 5.5 MB | Apache-2.0 | [Google MediaPipe](https://github.com/google-ai-edge/mediapipe) |
 
 See [`third-party/`](third-party/) and [`algo/third-party/`](algo/third-party/) for full upstream notices and font licenses (Google Fonts Rubik / Bebas Neue / Luckiest Guy under SIL OFL-1.1).
+
+Demo screenshots and overlay animation above were produced directly by OpenVBT on open-source lifting footage: back squat from [arithman34/plate_tracker](https://github.com/arithman34/plate_tracker) (MIT) and conventional deadlift from Wikimedia Commons ([FitnessScape](https://commons.wikimedia.org/wiki/File:Deadlift_-_exercise_demonstration_video.webm), CC BY 3.0).
 
 ---
 
